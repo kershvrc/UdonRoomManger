@@ -203,7 +203,7 @@ public class RoomRegistry : UdonSharpBehaviour
     public bool IsLocalPlayerInVR()
     {
         VRCPlayerApi local = Networking.LocalPlayer;
-        if (local == null || !local.IsValid()) return true;
+        if (local == null || !local.IsValid()) return false;
         return local.IsUserInVR();
     }
 
@@ -227,6 +227,7 @@ public class RoomRegistry : UdonSharpBehaviour
         TryCreateRoom(true, vrOnly, "");
     }
 
+    // Kept for backwards compatibility if called directly
     public void CreatePrivateRoom()
     {
         int pin = Random.Range(1000, 10000);
@@ -307,7 +308,7 @@ public class RoomRegistry : UdonSharpBehaviour
 
         if (slot.vrOnly && !IsLocalPlayerInVR())
         {
-            SetStatus($"Room #{slotIndex + 1} is VR Only.");
+            SetStatus($"Room #{slotIndex + 1} is VR Only (Desktop blocked).");
             return;
         }
 
@@ -347,7 +348,7 @@ public class RoomRegistry : UdonSharpBehaviour
         if (slot.vrOnly && !IsLocalPlayerInVR())
         {
             _pendingPinSlot = -1;
-            SetStatus($"Room #{_pendingPinSlot + 1} is VR Only.");
+            SetStatus($"Room #{_pendingPinSlot + 1} is VR Only (Desktop blocked).");
             return;
         }
 
@@ -381,7 +382,7 @@ public class RoomRegistry : UdonSharpBehaviour
 
         if (slot.vrOnly && !IsLocalPlayerInVR())
         {
-            SetStatus($"Room #{slotIndex + 1} is VR Only.");
+            SetStatus($"Room #{slotIndex + 1} is VR Only (Desktop blocked).");
             return;
         }
 

@@ -160,19 +160,20 @@ public class RoomMenuUI : UdonSharpBehaviour
             statusText.text = registry.currentStatus;
         }
 
+        bool localIsVR = registry.IsLocalPlayerInVR();
+
         if (debugText != null)
         {
             int pending = registry.GetPendingPinSlot();
             string pendingInfo = pending >= 0 && pending < registry.GetSlotCount() && registry.roomSlots[pending] != null
-                ? $"Room #{pending + 1} (Expected PIN: {registry.roomSlots[pending].pinCode})"
+                ? $"Room #{pending + 1} (vrOnly={registry.roomSlots[pending].vrOnly}, PIN={registry.roomSlots[pending].pinCode})"
                 : "None";
             string vrFlag = GetVrOnlySetting() ? "ON" : "OFF";
-            debugText.text = $"DEBUG | Selected Private Room: {pendingInfo} | VR Only Toggle: {vrFlag} | Typed: '{_enteredPin}'";
+            debugText.text = $"DEBUG | IsVR: {localIsVR} | Toggle: {vrFlag} | Selected: {pendingInfo} | Typed: '{_enteredPin}'";
         }
 
         if (roomButtons == null) return;
 
-        bool localIsVR = registry.IsLocalPlayerInVR();
         int slotCount = registry.GetSlotCount();
         for (int i = 0; i < roomButtons.Length; i++)
         {
