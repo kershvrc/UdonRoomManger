@@ -84,12 +84,6 @@ public class RoomSlot : UdonSharpBehaviour
         }
     }
 
-    public float GetRemainingGraceSeconds()
-    {
-        if (!isActive || occupantCount > 0 || emptyCloseNetworkTime <= 0.0) return -1f;
-        return Mathf.Max(0f, (float)(emptyCloseNetworkTime - Networking.GetServerTimeInSeconds()));
-    }
-
     private void ResetSlotInternal()
     {
         isActive = false;

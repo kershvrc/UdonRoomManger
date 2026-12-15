@@ -186,7 +186,6 @@ public class RoomMenuUI : UdonSharpBehaviour
                 else
                 {
                     string mode = slot.isPublic ? "Public" : "PIN";
-                    float rem = slot.GetRemainingGraceSeconds();
                     string timerText = rem >= 0f ? $" • {Mathf.CeilToInt(rem)}s" : "";
                     roomButtonLabels[i].text = $"Room #{i + 1} ({slot.ownerName}) [{mode} • {slot.occupantCount}{timerText}]";
                 }
