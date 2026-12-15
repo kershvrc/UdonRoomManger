@@ -54,10 +54,13 @@ public static class RoomMenuPrefabBuilder
         GameObject leftCol = CreatePanel(bg.transform, "CreateColumn", new Vector2(-390, 0), new Vector2(340, 520), new Color(0.13f, 0.15f, 0.19f, 1f));
         CreateLabel(leftCol.transform, "CreateHeader", "CREATE / LEAVE", new Vector2(0, 220), new Vector2(300, 40), 24, TextAlignmentOptions.Center, FontStyles.Bold);
 
-        Button btnPublic = CreateButton(leftCol.transform, "BtnCreatePublic", "Create Public Room", new Vector2(0, 130), new Vector2(290, 75), new Color(0.18f, 0.55f, 0.34f));
+        Toggle vrOnlyToggle = CreateToggle(leftCol.transform, "ToggleVrOnly", "VR Only Room", new Vector2(0, 182), new Vector2(290, 36));
+        menuUI.vrOnlyToggle = vrOnlyToggle;
+
+        Button btnPublic = CreateButton(leftCol.transform, "BtnCreatePublic", "Create Public Room", new Vector2(0, 118), new Vector2(290, 72), new Color(0.18f, 0.55f, 0.34f));
         BindUdonEvent(btnPublic, backingUdon, nameof(RoomMenuUI.OnClickCreatePublic));
 
-        Button btnPrivate = CreateButton(leftCol.transform, "BtnCreatePrivate", "Create Private Room\n(Generates 4-Digit PIN)", new Vector2(0, 30), new Vector2(290, 85), new Color(0.22f, 0.42f, 0.72f));
+        Button btnPrivate = CreateButton(leftCol.transform, "BtnCreatePrivate", "Create Private Room\n(Uses Typed 4-Digit PIN)", new Vector2(0, 24), new Vector2(290, 82), new Color(0.22f, 0.42f, 0.72f));
         BindUdonEvent(btnPrivate, backingUdon, nameof(RoomMenuUI.OnClickCreatePrivate));
 
         Button btnLeave = CreateButton(leftCol.transform, "BtnLeaveRoom", "Return to Lobby", new Vector2(0, -180), new Vector2(290, 70), new Color(0.65f, 0.24f, 0.24f));
@@ -127,7 +130,7 @@ public static class RoomMenuPrefabBuilder
         PrefabUtility.SaveAsPrefabAssetAndConnect(root, prefabPath, InteractionMode.AutomatedAction);
         Selection.activeGameObject = root;
 
-        Debug.Log($"[RoomMenuPrefabBuilder] Built & saved {prefabPath} with debug readout.");
+        Debug.Log($"[RoomMenuPrefabBuilder] Built & saved {prefabPath} with VR-Only toggle.");
     }
 
     private static GameObject CreatePanel(Transform parent, string name, Vector2 pos, Vector2 size, Color color)
@@ -178,6 +181,50 @@ public static class RoomMenuPrefabBuilder
         tmp.fontSizeMax = 22;
 
         return btn;
+    }
+
+    private static Toggle CreateToggle(Transform parent, string name, string label, Vector2 pos, Vector2 size)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        RectTransform rt = go.AddComponent<RectTransform>();
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+
+        Toggle toggle = go.AddComponent<Toggle>();
+
+        GameObject box = new GameObject("Background");
+        box.transform.SetParent(go.transform, false);
+        RectTransform boxRt = box.AddComponent<RectTransform>();
+        boxRt.anchorMin = new Vector2(0f, 0.5f);
+        boxRt.anchorMax = new Vector2(0f, 0.5f);
+        boxRt.pivot = new Vector2(0f, 0.5f);
+        boxRt.anchoredPosition = new Vector2(4f, 0f);
+        boxRt.sizeDelta = new Vector2(28f, 28f);
+        Image boxImg = box.AddComponent<Image>();
+        boxImg.color = new Color(0.22f, 0.25f, 0.31f);
+
+        GameObject checkmark = new GameObject("Checkmark");
+        checkmark.transform.SetParent(box.transform, false);
+        RectTransform checkRt = checkmark.AddComponent<RectTransform>();
+        checkRt.anchorMin = new Vector2(0.15f, 0.15f);
+        checkRt.anchorMax = new Vector2(0.85f, 0.85f);
+        checkRt.offsetMin = Vector2.zero;
+        checkRt.offsetMax = Vector2.zero;
+        Image checkImg = checkmark.AddComponent<Image>();
+        checkImg.color = new Color(0.25f, 0.82f, 0.48f);
+
+        TMP_Text lbl = CreateLabel(go.transform, "Label", label, new Vector2(22f, 0f), new Vector2(size.x - 42f, size.y), 20, TextAlignmentOptions.Left, FontStyles.Bold);
+        lbl.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+        lbl.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        lbl.rectTransform.pivot = new Vector2(0f, 0.5f);
+        lbl.rectTransform.anchoredPosition = new Vector2(40f, 0f);
+
+        toggle.targetGraphic = boxImg;
+        toggle.graphic = checkImg;
+        toggle.isOn = false;
+
+        return toggle;
     }
 
     private static void BindUdonEvent(Button button, UdonBehaviour targetUdon, string eventName)

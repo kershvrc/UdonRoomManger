@@ -9,6 +9,9 @@ public class RoomMenuUI : UdonSharpBehaviour
     [Header("Core Reference")]
     public RoomRegistry registry;
 
+    [Header("Creation Options")]
+    public Toggle vrOnlyToggle;
+
     [Header("Panel UI Texts (Auto-wired by Prefab Builder)")]
     public TMP_Text statusText;
     public TMP_Text pinDisplayText;
@@ -31,12 +34,18 @@ public class RoomMenuUI : UdonSharpBehaviour
         RefreshUI();
     }
 
+    private bool GetVrOnlySetting()
+    {
+        return vrOnlyToggle != null && vrOnlyToggle.isOn;
+    }
+
     public void OnClickCreatePublic()
     {
         if (registry == null) { SetLocalStatus("ERROR: Registry not assigned on RoomMenuUI!"); return; }
+        bool makeVrOnly = GetVrOnlySetting();
         _enteredPin = "";
         UpdatePinDisplay();
-        registry.CreatePublicRoom();
+        registry.CreatePublicRoom(makeVrOnly);
     }
 
     public void OnClickCreatePrivate()
@@ -50,9 +59,10 @@ public class RoomMenuUI : UdonSharpBehaviour
         }
 
         string customPin = _enteredPin;
+        bool makeVrOnly = GetVrOnlySetting();
         _enteredPin = "";
         UpdatePinDisplay();
-        registry.CreatePrivateRoomWithPin(customPin);
+        registry.CreatePrivateRoomWithPin(customPin, makeVrOnly);
     }
 
     public void OnClickLeaveRoom()
@@ -156,11 +166,13 @@ public class RoomMenuUI : UdonSharpBehaviour
             string pendingInfo = pending >= 0 && pending < registry.GetSlotCount() && registry.roomSlots[pending] != null
                 ? $"Room #{pending + 1} (Expected PIN: {registry.roomSlots[pending].pinCode})"
                 : "None";
-            debugText.text = $"DEBUG | Selected Private Room: {pendingInfo} | Typed: '{_enteredPin}'";
+            string vrFlag = GetVrOnlySetting() ? "ON" : "OFF";
+            debugText.text = $"DEBUG | Selected Private Room: {pendingInfo} | VR Only Toggle: {vrFlag} | Typed: '{_enteredPin}'";
         }
 
         if (roomButtons == null) return;
 
+        bool localIsVR = registry.IsLocalPlayerInVR();
         int slotCount = registry.GetSlotCount();
         for (int i = 0; i < roomButtons.Length; i++)
         {
@@ -175,7 +187,8 @@ public class RoomMenuUI : UdonSharpBehaviour
 
             btn.gameObject.SetActive(true);
             RoomSlot slot = registry.roomSlots[i];
-            btn.interactable = slot.isActive;
+            bool blockedByVr = slot.vrOnly && !localIsVR;
+            btn.interactable = slot.isActive && !blockedByVr;
 
             if (roomButtonLabels != null && i < roomButtonLabels.Length && roomButtonLabels[i] != null)
             {
@@ -186,9 +199,10 @@ public class RoomMenuUI : UdonSharpBehaviour
                 else
                 {
                     string mode = slot.isPublic ? "Public" : "PIN";
+                    string vrLabel = slot.vrOnly ? " • VR" : "";
                     float rem = slot.GetRemainingGraceSeconds();
                     string timerText = rem >= 0f ? $" • {Mathf.CeilToInt(rem)}s" : "";
-                    roomButtonLabels[i].text = $"Room #{i + 1} ({slot.ownerName}) [{mode} • {slot.occupantCount}{timerText}]";
+                    roomButtonLabels[i].text = $"Room #{i + 1} ({slot.ownerName}) [{mode}{vrLabel} • {slot.occupantCount}{timerText}]";
                 }
             }
         }

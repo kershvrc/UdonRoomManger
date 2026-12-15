@@ -14,6 +14,7 @@ public class RoomSlot : UdonSharpBehaviour
 
     [UdonSynced] public bool isActive;
     [UdonSynced] public bool isPublic;
+    [UdonSynced] public bool vrOnly;
     [UdonSynced] public string pinCode = "";
     [UdonSynced] public string ownerName = "";
     [UdonSynced] public int occupantCount;
@@ -26,21 +27,29 @@ public class RoomSlot : UdonSharpBehaviour
     {
         if (!isActive || occupantCount > 0 || emptyCloseNetworkTime <= 0.0) return;
 
-        // Only the current owner triggers the synced reset when the 60s timer expires
-        if (Networking.IsOwner(gameObject) && Networking.GetServerTimeInSeconds() >= emptyCloseNetworkTime)
+        double now = Networking.GetServerTimeInSeconds();
+        if (now < emptyCloseNetworkTime) return;
+
+        // If the previous owner left the instance mid-countdown, Master takes over to close expired empty slots
+        if (!Networking.IsOwner(gameObject) && Networking.IsMaster)
         {
             TakeOwnership();
+        }
+
+        if (Networking.IsOwner(gameObject))
+        {
             ResetSlotInternal();
             RequestSerialization();
             NotifyRegistryChanged();
         }
     }
 
-    public void ClaimRoom(bool makePublic, string pin, string creatorName)
+    public void ClaimRoom(bool makePublic, bool makeVrOnly, string pin, string creatorName)
     {
         TakeOwnership();
         isActive = true;
         isPublic = makePublic;
+        vrOnly = makeVrOnly;
         pinCode = makePublic ? "" : pin;
         ownerName = string.IsNullOrEmpty(creatorName) ? "Player" : creatorName;
         occupantCount = 1;
@@ -54,7 +63,7 @@ public class RoomSlot : UdonSharpBehaviour
         TakeOwnership();
         occupantCount = Mathf.Max(0, occupantCount) + 1;
         isActive = true;
-        emptyCloseNetworkTime = -1.0; // Cancel countdown if someone rejoins
+        emptyCloseNetworkTime = -1.0;
         RequestSerialization();
         NotifyRegistryChanged();
     }
@@ -63,10 +72,25 @@ public class RoomSlot : UdonSharpBehaviour
     {
         TakeOwnership();
         occupantCount = Mathf.Max(0, occupantCount - 1);
-        if (occupantCount == 0)
+        if (occupantCount == 0 && isActive)
         {
-            // Keep room alive for emptyGraceSeconds instead of closing immediately
             emptyCloseNetworkTime = Networking.GetServerTimeInSeconds() + emptyGraceSeconds;
+        }
+        RequestSerialization();
+        NotifyRegistryChanged();
+    }
+
+    public void SetOccupantCountFromSync(int newCount)
+    {
+        TakeOwnership();
+        occupantCount = Mathf.Max(0, newCount);
+        if (occupantCount == 0 && isActive && emptyCloseNetworkTime <= 0.0)
+        {
+            emptyCloseNetworkTime = Networking.GetServerTimeInSeconds() + emptyGraceSeconds;
+        }
+        else if (occupantCount > 0)
+        {
+            emptyCloseNetworkTime = -1.0;
         }
         RequestSerialization();
         NotifyRegistryChanged();
@@ -94,6 +118,7 @@ public class RoomSlot : UdonSharpBehaviour
     {
         isActive = false;
         isPublic = false;
+        vrOnly = false;
         pinCode = "";
         ownerName = "";
         occupantCount = 0;

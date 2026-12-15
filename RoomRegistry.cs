@@ -200,6 +200,13 @@ public class RoomRegistry : UdonSharpBehaviour
         return false;
     }
 
+    public bool IsLocalPlayerInVR()
+    {
+        VRCPlayerApi local = Networking.LocalPlayer;
+        if (local == null || !local.IsValid()) return true;
+        return local.IsUserInVR();
+    }
+
     public int GetSlotCount()
     {
         return roomSlots != null ? roomSlots.Length : 0;
@@ -212,17 +219,26 @@ public class RoomRegistry : UdonSharpBehaviour
 
     public void CreatePublicRoom()
     {
-        TryCreateRoom(true, "");
+        TryCreateRoom(true, false, "");
     }
 
-    // Kept for backwards compatibility if called directly
+    public void CreatePublicRoom(bool vrOnly)
+    {
+        TryCreateRoom(true, vrOnly, "");
+    }
+
     public void CreatePrivateRoom()
     {
         int pin = Random.Range(1000, 10000);
-        TryCreateRoom(false, pin.ToString());
+        TryCreateRoom(false, false, pin.ToString());
     }
 
     public void CreatePrivateRoomWithPin(string customPin)
+    {
+        CreatePrivateRoomWithPin(customPin, false);
+    }
+
+    public void CreatePrivateRoomWithPin(string customPin, bool vrOnly)
     {
         string clean = customPin != null ? customPin.Trim() : "";
         if (clean.Length != 4)
@@ -231,10 +247,10 @@ public class RoomRegistry : UdonSharpBehaviour
             return;
         }
 
-        TryCreateRoom(false, clean);
+        TryCreateRoom(false, vrOnly, clean);
     }
 
-    private void TryCreateRoom(bool makePublic, string pin)
+    private void TryCreateRoom(bool makePublic, bool makeVrOnly, string pin)
     {
         if (_actionInFlight) return;
         _actionInFlight = true;
@@ -251,7 +267,7 @@ public class RoomRegistry : UdonSharpBehaviour
 
         string creatorName = Networking.LocalPlayer != null ? Networking.LocalPlayer.displayName : "Player";
         RoomSlot slot = roomSlots[freeIndex];
-        slot.ClaimRoom(makePublic, pin, creatorName);
+        slot.ClaimRoom(makePublic, makeVrOnly, pin, creatorName);
         _currentSlot = freeIndex;
         _pendingPinSlot = -1;
 
@@ -260,10 +276,11 @@ public class RoomRegistry : UdonSharpBehaviour
         TeleportToSlot(freeIndex);
         _actionInFlight = false;
 
+        string vrTag = makeVrOnly ? " [VR Only]" : "";
         if (makePublic)
-            SetStatus($"Created Public Room #{freeIndex + 1} ({creatorName}).");
+            SetStatus($"Created Public Room #{freeIndex + 1}{vrTag} ({creatorName}).");
         else
-            SetStatus($"Created Private Room #{freeIndex + 1} ({creatorName}) — PIN: {pin}");
+            SetStatus($"Created Private Room #{freeIndex + 1}{vrTag} ({creatorName}) — PIN: {pin}");
 
         RefreshUI();
     }
@@ -285,6 +302,12 @@ public class RoomRegistry : UdonSharpBehaviour
         if (!slot.isActive)
         {
             SetStatus($"Room #{slotIndex + 1} is empty.");
+            return;
+        }
+
+        if (slot.vrOnly && !IsLocalPlayerInVR())
+        {
+            SetStatus($"Room #{slotIndex + 1} is VR Only.");
             return;
         }
 
@@ -320,6 +343,14 @@ public class RoomRegistry : UdonSharpBehaviour
             SetStatus("That private room closed.");
             return;
         }
+
+        if (slot.vrOnly && !IsLocalPlayerInVR())
+        {
+            _pendingPinSlot = -1;
+            SetStatus($"Room #{_pendingPinSlot + 1} is VR Only.");
+            return;
+        }
+
         if (slot.isPublic)
         {
             int target = _pendingPinSlot;
@@ -345,10 +376,18 @@ public class RoomRegistry : UdonSharpBehaviour
 
     private void JoinSlotDirect(int slotIndex)
     {
+        if (!IsValidSlot(slotIndex)) return;
+        RoomSlot slot = roomSlots[slotIndex];
+
+        if (slot.vrOnly && !IsLocalPlayerInVR())
+        {
+            SetStatus($"Room #{slotIndex + 1} is VR Only.");
+            return;
+        }
+
         _actionInFlight = true;
         LeaveCurrentRoomInternal();
 
-        RoomSlot slot = roomSlots[slotIndex];
         slot.AddOccupant();
         _currentSlot = slotIndex;
 
@@ -395,12 +434,48 @@ public class RoomRegistry : UdonSharpBehaviour
         }
 
         if (roomSlots == null) return;
-        for (int i = 0; i < roomSlots.Length; i++)
+
+        // Recalculate remaining players per room slot so disconnects without LeaveToLobby still start the 60s timer
+        int slotCount = roomSlots.Length;
+        int[] remainingPerSlot = new int[slotCount];
+
+        int totalPlayers = VRCPlayerApi.GetPlayerCount();
+        VRCPlayerApi[] allPlayers = new VRCPlayerApi[Mathf.Max(1, totalPlayers)];
+        VRCPlayerApi.GetPlayers(allPlayers);
+
+        for (int p = 0; p < allPlayers.Length; p++)
+        {
+            VRCPlayerApi api = allPlayers[p];
+            if (api == null || !api.IsValid() || api.Equals(player)) continue;
+
+            Vector3 pos = api.GetPosition();
+            for (int s = 0; s < slotCount; s++)
+            {
+                RoomSlot slot = roomSlots[s];
+                if (slot != null && slot.isActive && slot.spawnPoint != null)
+                {
+                    if (Vector3.Distance(pos, slot.spawnPoint.position) <= roomExitRadius)
+                    {
+                        remainingPerSlot[s]++;
+                        break;
+                    }
+                }
+            }
+        }
+
+        for (int i = 0; i < slotCount; i++)
         {
             RoomSlot slot = roomSlots[i];
-            if (slot != null && slot.isActive && slot.occupantCount <= 0)
+            if (slot != null && slot.isActive)
             {
-                slot.EnsureGraceTimerStartedIfEmpty();
+                if (remainingPerSlot[i] < slot.occupantCount)
+                {
+                    slot.SetOccupantCountFromSync(remainingPerSlot[i]);
+                }
+                else if (slot.occupantCount <= 0)
+                {
+                    slot.EnsureGraceTimerStartedIfEmpty();
+                }
             }
         }
 
@@ -505,9 +580,10 @@ public class RoomRegistry : UdonSharpBehaviour
             else
             {
                 string mode = slot.isPublic ? "Public" : "Private (PIN)";
+                string vrTag = slot.vrOnly ? " • VR Only" : "";
                 float rem = slot.GetRemainingGraceSeconds();
                 string timerSuffix = rem >= 0f ? $" • Closes in {Mathf.CeilToInt(rem)}s" : "";
-                lines += $"Room #{i + 1} ({slot.ownerName}): {mode} • {slot.occupantCount} inside{timerSuffix}\n";
+                lines += $"Room #{i + 1} ({slot.ownerName}): {mode}{vrTag} • {slot.occupantCount} inside{timerSuffix}\n";
             }
         }
         roomListText.text = lines;
