@@ -1,15 +1,15 @@
 {
-  "name": "com.kershvrc.udonroommanger",
-  "displayName": "Udon Room Manger",
-  "version": "0.0.1",
-  "unity": "2022.3",
-  "description": "Udon Room Manger tool for VRChat.",
-  "url": "https://github.com/kershvrc/UdonRoomManger/releases/download/0.0.1/com.kershvrc.udonroommanger-0.0.1.zip",
-  "author": {
-    "name": "kershvrc",
-    "url": "https://github.com/kershvrc"
-  },
-  "vpmDependencies": {
-    "com.vrchat.worlds": ">=3.5.0"
-  }
+    "name":  "com.kershvrc.udonroommanger",
+    "displayName":  "Udon Room Manger",
+    "version":  "0.0.2",
+    "unity":  "2022.3",
+    "description":  "Udon Room Manger tool for VRChat.",
+    "url":  "https://github.com",
+    "author":  {
+                   "name":  "kershvrc",
+                   "url":  "https://github.com/kershvrc"
+               },
+    "vpmDependencies":  {
+                            "com.vrchat.worlds":  "\u003e=3.5.0"
+                        }
 }
