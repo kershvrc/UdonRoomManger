@@ -1,0 +1,35 @@
+{
+    "name":  "KershVRC.UdonRoomManger.Editor",
+    "rootNamespace":  "KershVRC.UdonRoomManger.Editor",
+    "references":  [
+                       "KershVRC.UdonRoomManger",
+                       "VRC.SDK3",
+                       "VRC.SDK3.Editor",
+                       "VRC.SDKBase",
+                       "VRC.SDKBase.Editor",
+                       "VRC.Udon",
+                       "UdonSharp.Runtime",
+                       "UdonSharp.Editor",
+                       "Unity.TextMeshPro",
+                       "VRC.Udon.Serialization.OdinSerializer"
+                   ],
+    "includePlatforms":  [
+                             "Editor"
+                         ],
+    "excludePlatforms":  [
+
+                         ],
+    "allowUnsafeCode":  false,
+    "overrideReferences":  false,
+    "precompiledReferences":  [
+
+                              ],
+    "autoReferenced":  true,
+    "defineConstraints":  [
+
+                          ],
+    "versionDefines":  [
+
+                       ],
+    "noEngineReferences":  false
+}
