@@ -256,6 +256,13 @@ public class RoomRegistry : UdonSharpBehaviour
         if (_actionInFlight) return;
         _actionInFlight = true;
 
+        if (makeVrOnly && !IsLocalPlayerInVR())
+        {
+            _actionInFlight = false;
+            SetStatus("Only VR players can create a VR Only room.");
+            return;
+        }
+
         int freeIndex = FindFirstFreeSlot();
         if (freeIndex == -1)
         {
@@ -405,19 +412,13 @@ public class RoomRegistry : UdonSharpBehaviour
         if (_actionInFlight) return;
         _actionInFlight = true;
 
-        int leftSlot = _currentSlot;
-        string savedPin = IsValidSlot(leftSlot) && !roomSlots[leftSlot].isPublic ? roomSlots[leftSlot].pinCode : "";
-
         LeaveCurrentRoomInternal();
         RestoreSystemsToHome();
         ApplyLocationVisibility();
         TeleportToLobby();
 
         _actionInFlight = false;
-        if (!string.IsNullOrEmpty(savedPin))
-            SetStatus($"In Lobby. Room #{leftSlot + 1} stays open 60s (PIN: {savedPin}).");
-        else
-            SetStatus("Returned to lobby.");
+        SetStatus("Returned to lobby.");
 
         RefreshUI();
     }
@@ -436,7 +437,6 @@ public class RoomRegistry : UdonSharpBehaviour
 
         if (roomSlots == null) return;
 
-        // Recalculate remaining players per room slot so disconnects without LeaveToLobby still start the 60s timer
         int slotCount = roomSlots.Length;
         int[] remainingPerSlot = new int[slotCount];
 
@@ -475,7 +475,7 @@ public class RoomRegistry : UdonSharpBehaviour
                 }
                 else if (slot.occupantCount <= 0)
                 {
-                    slot.EnsureGraceTimerStartedIfEmpty();
+                    slot.CloseIfEmpty();
                 }
             }
         }
@@ -582,9 +582,7 @@ public class RoomRegistry : UdonSharpBehaviour
             {
                 string mode = slot.isPublic ? "Public" : "Private (PIN)";
                 string vrTag = slot.vrOnly ? " • VR Only" : "";
-                float rem = slot.GetRemainingGraceSeconds();
-                string timerSuffix = rem >= 0f ? $" • Closes in {Mathf.CeilToInt(rem)}s" : "";
-                lines += $"Room #{i + 1} ({slot.ownerName}): {mode}{vrTag} • {slot.occupantCount} inside{timerSuffix}\n";
+                lines += $"Room #{i + 1} ({slot.ownerName}): {mode}{vrTag} • {slot.occupantCount} inside\n";
             }
         }
         roomListText.text = lines;

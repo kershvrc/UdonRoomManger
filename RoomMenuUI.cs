@@ -160,20 +160,20 @@ public class RoomMenuUI : UdonSharpBehaviour
             statusText.text = registry.currentStatus;
         }
 
-        bool localIsVR = registry.IsLocalPlayerInVR();
-
         if (debugText != null)
         {
             int pending = registry.GetPendingPinSlot();
             string pendingInfo = pending >= 0 && pending < registry.GetSlotCount() && registry.roomSlots[pending] != null
                 ? $"Room #{pending + 1} (vrOnly={registry.roomSlots[pending].vrOnly}, PIN={registry.roomSlots[pending].pinCode})"
                 : "None";
+            bool isVrNow = registry.IsLocalPlayerInVR();
             string vrFlag = GetVrOnlySetting() ? "ON" : "OFF";
-            debugText.text = $"DEBUG | IsVR: {localIsVR} | Toggle: {vrFlag} | Selected: {pendingInfo} | Typed: '{_enteredPin}'";
+            debugText.text = $"DEBUG | IsVR: {isVrNow} | Toggle: {vrFlag} | Selected: {pendingInfo} | Typed: '{_enteredPin}'";
         }
 
         if (roomButtons == null) return;
 
+        bool localIsVR = registry.IsLocalPlayerInVR();
         int slotCount = registry.GetSlotCount();
         for (int i = 0; i < roomButtons.Length; i++)
         {
@@ -201,9 +201,7 @@ public class RoomMenuUI : UdonSharpBehaviour
                 {
                     string mode = slot.isPublic ? "Public" : "PIN";
                     string vrLabel = slot.vrOnly ? " • VR" : "";
-                    float rem = slot.GetRemainingGraceSeconds();
-                    string timerText = rem >= 0f ? $" • {Mathf.CeilToInt(rem)}s" : "";
-                    roomButtonLabels[i].text = $"Room #{i + 1} ({slot.ownerName}) [{mode}{vrLabel} • {slot.occupantCount}{timerText}]";
+                    roomButtonLabels[i].text = $"Room #{i + 1} ({slot.ownerName}) [{mode}{vrLabel} • {slot.occupantCount}]";
                 }
             }
         }
