@@ -14,7 +14,7 @@ public static class RoomMenuPrefabBuilder
 {
     private const int MaxButtons = 8;
 
-    [MenuItem("Tools/VRChat Room System/Build Room Menu Prefab")]
+    [MenuItem("Tools/KershVRC/VRChat Room System/Build Room Menu Prefab")]
     public static void BuildMenuPrefab()
     {
         GameObject root = new GameObject("RoomMenuCanvas");
