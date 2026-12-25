@@ -378,7 +378,7 @@ public class RoomRegistry : UdonSharpBehaviour
         }
         else
         {
-            SetStatus($"Wrong PIN for Room #{_pendingPinSlot + 1} (entered '{cleanEntered}', expected '{cleanExpected}').");
+            SetStatus($"Wrong PIN for Room #{_pendingPinSlot + 1} (entered '{cleanEntered}'.");
         }
     }
 
